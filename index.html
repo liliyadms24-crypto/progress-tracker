@@ -1,0 +1,1116 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Progress Tracker</title>
+
+<style>
+:root {
+    --bg: #0d1020;
+    --panel: #171c31;
+    --panel2: #202741;
+    --text: #eef1ff;
+    --muted: #a8b0ca;
+    --accent: #9b8cff;
+    --accent2: #59d6c5;
+    --line: #343d5c;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    body, body * {
+        cursor: none !important;
+    }
+
+    #smokeCursor {
+        display: block;
+    }
+}
+
+#smokeCursor {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: none;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+body {
+    margin: 0;
+    background: linear-gradient(135deg, #0b1020, #15172c, #101d2b);
+    color: var(--text);
+    font: 15px/1.5 system-ui, sans-serif;
+    padding: 24px;
+}
+
+main {
+    max-width: 1100px;
+    margin: auto;
+}
+
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+
+h1 {
+    font-size: 32px;
+    margin: 0;
+}
+
+.sub, .note {
+    color: var(--muted);
+}
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 20px;
+    margin: 16px 0;
+}
+
+button, select, input {
+    font: inherit;
+}
+
+button {
+    background: var(--accent);
+    color: #11142a;
+    border: 0;
+    border-radius: 11px;
+    padding: 10px 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.secondary {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--line);
+}
+
+.toolbar {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+select {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin: 16px 0;
+}
+
+.day {
+    padding: 10px 5px;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    border-radius: 11px;
+    cursor: pointer;
+}
+
+.day.active {
+    background: #39345f;
+    border-color: var(--accent);
+    color: white;
+}
+
+.day small {
+    display: block;
+    font-size: 11px;
+}
+
+.content {
+    display: grid;
+    grid-template-columns: 1.1fr .9fr;
+    gap: 16px;
+}
+
+.task {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.task input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent2);
+}
+
+.task span {
+    flex: 1;
+}
+
+.task.done span {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.remove {
+    background: transparent;
+    color: var(--muted);
+}
+
+.add {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.add input {
+    flex: 1;
+    min-width: 0;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: white;
+    padding: 10px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 14px 0;
+}
+
+.stat {
+    background: var(--panel2);
+    padding: 12px;
+    border-radius: 12px;
+}
+
+.stat b {
+    font-size: 23px;
+    display: block;
+}
+
+.stat small {
+    color: var(--muted);
+}
+
+.progressbar {
+    height: 9px;
+    background: #303854;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.progressbar div {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0;
+}
+
+.charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.chartbox canvas {
+    width: 100%;
+    height: 230px;
+    display: block;
+}
+
+.legend {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+@media(max-width:760px) {
+    body { padding: 14px; }
+
+    .content, .charts {
+        grid-template-columns: 1fr;
+    }
+
+    .days {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header class="top">
+    <div>
+        <h1>📊 Progress Tracker</h1>
+        <p class="sub">Haftalik vazifalar va oylik natijalar</p>
+    </div>
+
+    <div class="toolbar">
+        <button id="newWeek">＋ Yangi hafta qo‘shish</button>
+        <button class="secondary" id="resetWeek">
+            Haftani tozalash
+        </button>
+    </div>
+</header>
+
+<section class="panel">
+    <div class="toolbar">
+        <strong>Tanlangan hafta:</strong>
+        <select id="weekSelect"></select>
+        <span class="note" id="weekRange"></span>
+    </div>
+
+    <div class="days" id="days"></div>
+
+    <div class="stats">
+        <div class="stat">
+            <b id="percent">0%</b>
+            <small>Bajarildi</small>
+        </div>
+
+        <div class="stat">
+            <b id="doneCount">0/0</b>
+            <small>Vazifalar</small>
+        </div>
+
+        <div class="stat">
+            <b id="weekAverage">0%</b>
+            <small>Hafta o‘rtachasi</small>
+        </div>
+    </div>
+
+    <div class="progressbar">
+        <div id="bar"></div>
+    </div>
+</section>
+
+<div class="content">
+
+<section class="panel">
+    <h2 id="dayTitle">Dushanba</h2>
+
+    <div id="tasks"></div>
+
+    <form class="add" id="addForm">
+        <input id="newTask"
+        placeholder="Yangi vazifa yozing..." required>
+
+        <button>Qo‘shish</button>
+    </form>
+
+    <p class="note">
+        Vazifalarni kunlar bo‘yicha o‘zgartirishingiz mumkin.
+    </p>
+</section>
+
+<section class="panel">
+    <h2>Kunlik natija</h2>
+
+    <div class="charts" style="grid-template-columns:1fr">
+
+        <div class="chartbox">
+            <h3>🥧 Vazifalar bajarilishi</h3>
+            <canvas id="pie"></canvas>
+            <div class="legend" id="pieLegend"></div>
+        </div>
+
+        <div class="chartbox">
+            <h3>📈 Haftalik progress</h3>
+            <canvas id="weekChart"></canvas>
+            <div class="legend">
+                Har bir nuqta — shu kundagi bajarilish foizi.
+            </div>
+        </div>
+
+    </div>
+</section>
+
+</div>
+
+<section class="panel">
+
+    <div class="toolbar">
+        <div>
+            <h2>🗓️ Oylik progress</h2>
+            <p class="note">
+                Har kungi bajarilish foizi.
+            </p>
+        </div>
+
+        <select id="monthSelect"></select>
+    </div>
+
+    <div class="chartbox">
+        <canvas id="monthChart" style="height:280px"></canvas>
+    </div>
+
+</section>
+
+</main>
+
+<canvas id="smokeCursor" aria-hidden="true"></canvas>
+
+<script>
+
+const names = [
+    'Dushanba',
+    'Seshanba',
+    'Chorshanba',
+    'Payshanba',
+    'Juma',
+    'Shanba',
+    'Yakshanba'
+];
+
+const defaults = [
+    'Golden Study: Vocabulary (50 ta)',
+    'Speaking (5–10 ta savol)',
+    'Listening (6 ta mashq)',
+    'Reading (4 ta mashq)',
+    'Writing Task 2',
+    'Destination B1 (1–2 unit)'
+];
+
+const key = 'azizaProgressTracker_v2';
+
+let store = JSON.parse(
+    localStorage.getItem(key) || 'null'
+);
+
+// Sana funksiyalari
+
+function mondayISO(d) {
+    let x = new Date(d);
+    x.setHours(12,0,0,0);
+
+    let day = (x.getDay()+6)%7;
+
+    x.setDate(x.getDate()-day);
+
+    return x.toISOString().slice(0,10);
+}
+
+function plusDays(iso,n) {
+    let d = new Date(iso+'T12:00:00');
+
+    d.setDate(d.getDate()+n);
+
+    return d.toISOString().slice(0,10);
+}
+
+function makeWeek(start) {
+    return {
+        start,
+        days: names.map(() =>
+            defaults.map(t => ({
+                text:t,
+                done:false
+            }))
+        )
+    };
+}
+
+// Boshlang'ich ma'lumotlar
+
+if (!store) {
+    let s = mondayISO(new Date());
+
+    store = {
+        weeks:[makeWeek(s)],
+        selected:0,
+        day:0,
+        records:{}
+    };
+}
+
+function save() {
+    localStorage.setItem(
+        key,
+        JSON.stringify(store)
+    );
+}
+
+function week() {
+    return store.weeks[store.selected];
+}
+
+function dateFor(wi,di) {
+    return plusDays(store.weeks[wi].start,di);
+}
+
+function pct(tasks) {
+    return tasks.length
+        ? Math.round(
+            tasks.filter(t=>t.done).length /
+            tasks.length * 100
+        )
+        : 0;
+}
+
+function dayPct(wi,di) {
+    return pct(store.weeks[wi].days[di]);
+}
+
+function recordDay(wi,di) {
+    let date = dateFor(wi,di);
+
+    store.records[date] = dayPct(wi,di);
+}
+
+function fmt(iso) {
+    return new Date(iso+'T12:00:00')
+        .toLocaleDateString('uz-UZ',{
+            day:'numeric',
+            month:'short'
+        });
+}
+
+// Kunlarni chiqarish
+
+function drawDays() {
+    let el = document.getElementById('days');
+
+    el.innerHTML = '';
+
+    names.forEach((n,i) => {
+        let b = document.createElement('button');
+
+        b.className =
+            'day' + (i===store.day ? ' active' : '');
+
+        b.innerHTML =
+            n.slice(0,3) +
+            '<small>' +
+            fmt(dateFor(store.selected,i)) +
+            '</small>';
+
+        b.onclick = () => {
+            store.day = i;
+            save();
+            render();
+        };
+
+        el.append(b);
+    });
+}
+
+// Vazifalarni chiqarish
+
+function renderTasks() {
+    let list = week().days[store.day];
+
+    let el = document.getElementById('tasks');
+
+    el.innerHTML = '';
+
+    list.forEach((t,i) => {
+
+        let row = document.createElement('label');
+
+        row.className =
+            'task' + (t.done ? ' done' : '');
+
+        let cb = document.createElement('input');
+
+        cb.type = 'checkbox';
+        cb.checked = t.done;
+
+        cb.onchange = () => {
+            t.done = cb.checked;
+
+            recordDay(store.selected,store.day);
+
+            save();
+            render();
+        };
+
+        let span = document.createElement('span');
+
+        span.textContent = t.text;
+
+        let del = document.createElement('button');
+
+        del.type = 'button';
+        del.className = 'remove';
+        del.textContent = '×';
+
+        del.onclick = () => {
+            list.splice(i,1);
+
+            recordDay(store.selected,store.day);
+
+            save();
+            render();
+        };
+
+        row.append(cb,span,del);
+
+        el.append(row);
+    });
+}
+
+// Hafta va oy tanlash
+
+function setupSelects() {
+
+    let s = document.getElementById('weekSelect');
+
+    s.innerHTML = '';
+
+    store.weeks.forEach((w,i) => {
+
+        let o = document.createElement('option');
+
+        o.value = i;
+
+        o.textContent =
+            'Hafta ' + (i+1) +
+            ' · ' + fmt(w.start);
+
+        s.append(o);
+    });
+
+    s.value = store.selected;
+
+    let w = week();
+
+    document.getElementById('weekRange').textContent =
+        fmt(w.start) + ' — ' +
+        fmt(plusDays(w.start,6));
+
+    let months = [
+        ...new Set(
+            Object.keys(store.records)
+            .concat(
+                store.weeks.flatMap((w,wi) =>
+                    w.days.map((_,i) => dateFor(wi,i))
+                )
+            )
+            .map(d => d.slice(0,7))
+        )
+    ].sort();
+
+    let current = new Date()
+        .toISOString().slice(0,7);
+
+    if (!months.includes(current)) {
+        months.push(current);
+    }
+
+    months = [...new Set(months)].sort();
+
+    let ms = document.getElementById('monthSelect');
+
+    let old = ms.value;
+
+    ms.innerHTML = '';
+
+    months.forEach(m => {
+
+        let o = document.createElement('option');
+
+        o.value = m;
+
+        o.textContent =
+            new Date(m+'-02').toLocaleDateString(
+                'uz-UZ',
+                {month:'long',year:'numeric'}
+            );
+
+        ms.append(o);
+    });
+
+    ms.value = months.includes(old)
+        ? old
+        : current;
+}
+
+// Statistikalar
+
+function stats() {
+
+    let tasks = week().days[store.day];
+
+    let p = pct(tasks);
+
+    let done = tasks.filter(t=>t.done).length;
+
+    document.getElementById('percent').textContent =
+        p+'%';
+
+    document.getElementById('doneCount').textContent =
+        done+'/'+tasks.length;
+
+    let vals = week().days.map((_,i) =>
+        dayPct(store.selected,i)
+    );
+
+    document.getElementById('weekAverage').textContent =
+        Math.round(
+            vals.reduce((a,b)=>a+b,0)/7
+        )+'%';
+
+    document.getElementById('bar').style.width =
+        p+'%';
+
+    document.getElementById('dayTitle').textContent =
+        names[store.day] +
+        ' · ' +
+        fmt(dateFor(store.selected,store.day));
+}
+
+// Grafik uchun canvas
+
+function canvas(id) {
+
+    let c = document.getElementById(id);
+
+    let r = c.getBoundingClientRect();
+
+    let dpr = window.devicePixelRatio || 1;
+
+    c.width = Math.max(1,r.width*dpr);
+    c.height = Math.max(1,r.height*dpr);
+
+    let x = c.getContext('2d');
+
+    x.scale(dpr,dpr);
+
+    return {
+        x,
+        w:r.width,
+        h:r.height
+    };
+}
+
+// Pie chart
+
+function pie() {
+
+    let {x,w,h} = canvas('pie');
+
+    let tasks = week().days[store.day];
+
+    let p = pct(tasks);
+
+    let cx = w/2;
+    let cy = h/2;
+
+    let rad = Math.min(w*.29,h*.36);
+
+    x.clearRect(0,0,w,h);
+
+    x.beginPath();
+    x.arc(cx,cy,rad,0,Math.PI*2);
+    x.fillStyle = '#38415e';
+    x.fill();
+
+    if(p) {
+
+        x.beginPath();
+
+        x.moveTo(cx,cy);
+
+        x.arc(
+            cx,cy,rad,
+            -Math.PI/2,
+            -Math.PI/2+Math.PI*2*p/100
+        );
+
+        x.closePath();
+
+        x.fillStyle = '#9b8cff';
+
+        x.fill();
+    }
+
+    x.fillStyle = '#eef1ff';
+
+    x.textAlign = 'center';
+
+    x.font = 'bold 25px system-ui';
+
+    x.fillText(p+'%',cx,cy+8);
+
+    document.getElementById('pieLegend').textContent =
+        tasks.filter(t=>t.done).length +
+        ' ta bajarildi · ' +
+        (tasks.length-tasks.filter(t=>t.done).length) +
+        ' ta qoldi';
+}
+
+// Line graph
+
+function lineChart(id,values,labels) {
+
+    let {x,w,h} = canvas(id);
+
+    x.clearRect(0,0,w,h);
+
+    let L=34,R=12,T=14,B=35;
+
+    let pw=w-L-R;
+    let ph=h-T-B;
+
+    x.font='11px system-ui';
+
+    x.textAlign='right';
+
+    for(let v=0;v<=100;v+=25) {
+
+        let y=T+ph*(1-v/100);
+
+        x.strokeStyle='#343d5c';
+
+        x.beginPath();
+        x.moveTo(L,y);
+        x.lineTo(w-R,y);
+        x.stroke();
+
+        x.fillStyle='#a8b0ca';
+
+        x.fillText(v+'%',L-7,y+4);
+    }
+
+    let pts = values.map((v,i)=>({
+
+        x:L+(values.length===1
+            ? pw/2
+            : pw*i/(values.length-1)),
+
+        y:T+ph*(1-v/100),
+
+        v
+    }));
+
+    x.strokeStyle='#59d6c5';
+
+    x.lineWidth=2.5;
+
+    x.beginPath();
+
+    pts.forEach((p,i)=>
+        i ? x.lineTo(p.x,p.y) : x.moveTo(p.x,p.y)
+    );
+
+    x.stroke();
+
+    pts.forEach((p,i)=>{
+
+        x.fillStyle='#9b8cff';
+
+        x.beginPath();
+        x.arc(p.x,p.y,3.5,0,Math.PI*2);
+        x.fill();
+
+        if(values.length<=10 || i%5===0 ||
+            i===values.length-1) {
+
+            x.fillStyle='#a8b0ca';
+
+            x.textAlign='center';
+
+            x.fillText(labels[i]||'',p.x,h-10);
+        }
+    });
+}
+
+// Grafiklarni yangilash
+
+function charts() {
+
+    pie();
+
+    lineChart(
+        'weekChart',
+        week().days.map((_,i)=>
+            dayPct(store.selected,i)
+        ),
+        ['Du','Se','Ch','Pa','Ju','Sh','Ya']
+    );
+
+    let m = document.getElementById('monthSelect').value;
+
+    let days = new Date(
+        Number(m.slice(0,4)),
+        Number(m.slice(5,7)),
+        0
+    ).getDate();
+
+    let vals = [];
+    let labs = [];
+
+    for(let i=1;i<=days;i++) {
+
+        let d = m+'-'+String(i).padStart(2,'0');
+
+        vals.push(store.records[d] ?? 0);
+
+        labs.push(String(i));
+    }
+
+    lineChart('monthChart',vals,labs);
+}
+
+// Sahifani yangilash
+
+function render() {
+
+    setupSelects();
+
+    drawDays();
+
+    renderTasks();
+
+    stats();
+
+    charts();
+}
+
+// Hodisalar
+
+document.getElementById('weekSelect').onchange = e => {
+
+    store.selected = Number(e.target.value);
+
+    store.day = 0;
+
+    save();
+
+    render();
+};
+
+document.getElementById('monthSelect').onchange = charts;
+
+// Yangi hafta qo‘shish
+
+document.getElementById('newWeek').onclick = () => {
+
+    let start = plusDays(
+        store.weeks[store.weeks.length-1].start,
+        7
+    );
+
+    store.weeks.push(makeWeek(start));
+
+    store.selected = store.weeks.length-1;
+
+    store.day = 0;
+
+    save();
+
+    render();
+};
+
+// Haftani tozalash
+
+document.getElementById('resetWeek').onclick = () => {
+
+    if(confirm('Tanlangan haftani tozalaysizmi?')) {
+
+        week().days = names.map(() =>
+            defaults.map(t => ({
+                text:t,
+                done:false
+            }))
+        );
+
+        week().days.forEach((_,i) =>
+            recordDay(store.selected,i)
+        );
+
+        save();
+
+        render();
+    }
+};
+
+// Yangi vazifa qo‘shish
+
+document.getElementById('addForm').onsubmit = e => {
+
+    e.preventDefault();
+
+    let v = document.getElementById('newTask')
+        .value.trim();
+
+    if(v) {
+
+        week().days[store.day].push({
+            text:v,
+            done:false
+        });
+
+        recordDay(store.selected,store.day);
+
+        document.getElementById('newTask').value='';
+
+        save();
+
+        render();
+    }
+};
+
+window.addEventListener('resize',charts);
+
+// Elegant smoke cursor
+const smokeCanvas = document.getElementById('smokeCursor');
+const smokeContext = smokeCanvas.getContext('2d');
+const supportsSmokeCursor =
+    window.matchMedia('(pointer: fine)').matches &&
+    window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+if (supportsSmokeCursor && smokeContext) {
+    const smokeParticles = [];
+    const cursor = { x: 0, y: 0, active: false };
+    let previousPointer = null;
+    let pixelRatio = 1;
+    let smokeAnimationFrame = null;
+
+    function resizeSmokeCanvas() {
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        smokeCanvas.width = Math.round(window.innerWidth * pixelRatio);
+        smokeCanvas.height = Math.round(window.innerHeight * pixelRatio);
+        smokeContext.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        requestSmokeDraw();
+    }
+
+    function requestSmokeDraw() {
+        if (smokeAnimationFrame === null) {
+            smokeAnimationFrame = requestAnimationFrame(drawSmoke);
+        }
+    }
+
+    function addSmoke(x, y) {
+        smokeParticles.push({
+            x,
+            y,
+            vx: (Math.random() - 0.5) * 0.7,
+            vy: -Math.random() * 0.55 - 0.1,
+            size: 5 + Math.random() * 7,
+            life: 1,
+            fade: 0.009 + Math.random() * 0.009,
+            tint: Math.random() < 0.72 ? '155,140,255' : '89,214,197'
+        });
+    }
+
+    function drawSmoke() {
+        smokeAnimationFrame = null;
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        smokeContext.clearRect(0, 0, width, height);
+
+        for (let i = smokeParticles.length - 1; i >= 0; i--) {
+            const particle = smokeParticles[i];
+            particle.x += particle.vx;
+            particle.y += particle.vy;
+            particle.size += 0.18;
+            particle.life -= particle.fade;
+
+            if (particle.life <= 0) {
+                smokeParticles.splice(i, 1);
+                continue;
+            }
+
+            const gradient = smokeContext.createRadialGradient(
+                particle.x, particle.y, 0,
+                particle.x, particle.y, particle.size
+            );
+            gradient.addColorStop(0, `rgba(${particle.tint},${particle.life * 0.16})`);
+            gradient.addColorStop(0.45, `rgba(${particle.tint},${particle.life * 0.08})`);
+            gradient.addColorStop(1, `rgba(${particle.tint},0)`);
+            smokeContext.fillStyle = gradient;
+            smokeContext.beginPath();
+            smokeContext.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+            smokeContext.fill();
+        }
+
+        if (cursor.active) {
+            const glow = smokeContext.createRadialGradient(
+                cursor.x, cursor.y, 0,
+                cursor.x, cursor.y, 15
+            );
+            glow.addColorStop(0, 'rgba(238,241,255,0.9)');
+            glow.addColorStop(0.2, 'rgba(155,140,255,0.65)');
+            glow.addColorStop(1, 'rgba(155,140,255,0)');
+            smokeContext.fillStyle = glow;
+            smokeContext.beginPath();
+            smokeContext.arc(cursor.x, cursor.y, 15, 0, Math.PI * 2);
+            smokeContext.fill();
+        }
+
+        if (smokeParticles.length) {
+            requestSmokeDraw();
+        }
+    }
+
+    smokeCanvas.style.display = 'block';
+    resizeSmokeCanvas();
+
+    window.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch') return;
+
+        cursor.x = event.clientX;
+        cursor.y = event.clientY;
+        cursor.active = true;
+
+        if (previousPointer) {
+            const dx = cursor.x - previousPointer.x;
+            const dy = cursor.y - previousPointer.y;
+            const steps = Math.min(8, Math.ceil(Math.hypot(dx, dy) / 9));
+
+            for (let i = 1; i <= steps; i++) {
+                addSmoke(
+                    previousPointer.x + dx * i / steps,
+                    previousPointer.y + dy * i / steps
+                );
+            }
+        }
+
+        previousPointer = { x: cursor.x, y: cursor.y };
+        requestSmokeDraw();
+    });
+    window.addEventListener('pointerdown', () => {
+        if (!cursor.active) return;
+        for (let i = 0; i < 5; i++) {
+            addSmoke(cursor.x, cursor.y);
+        }
+        requestSmokeDraw();
+    });
+    window.addEventListener('pointerleave', () => {
+        cursor.active = false;
+        previousPointer = null;
+        requestSmokeDraw();
+    });
+
+    window.addEventListener('resize', resizeSmokeCanvas);
+}
+
+render();
+
+</script>
+</body>
+</html>
